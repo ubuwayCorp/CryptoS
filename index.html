@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SaidCoin Bank | Ultimate Tycoon</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-dark: #1b5e20;
+            --primary-light: #4caf50;
+            --secondary: #1976d2;
+            --accent: #f59e0b;
+            --danger: #d32f2f;
+            --purple: #7c3aed;
+            --bg: #f0f2f5;
+            --bg-white: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #d1d5db;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.16);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background: linear-gradient(135deg, #f0f2f5 0%, #e8eaf0 100%);
+            color: var(--text);
+            padding-bottom: 100px;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 480px) {
+            .balance-amount { font-size: 2rem; }
+            .balance-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .clicker-btn { width: 150px; height: 150px; }
+            .cards-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .bottom-nav { padding: 4px 2px; overflow-x: auto; }
+            .nav-item { padding: 6px 2px; font-size: 0.65rem; min-width: 65px; }
+            .fab { bottom: 90px; right: 12px; width: 52px; height: 52px; }
+            .chart-container { height: 140px; }
+        }
+
+        .icon { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .icon-sm { width: 18px; height: 18px; }
+        .icon-lg { width: 32px; height: 32px; }
+
+        .header {
+            background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 50%, #0d47a1 100%);
+            color: white; padding: 24px 16px 28px; margin-bottom: 20px;
+            position: relative; overflow: hidden; box-shadow: var(--shadow-lg);
+        }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: relative; z-index: 1; }
+        .header-title { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
+        .level-badge { background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; backdrop-filter: blur(10px); }
+        .balance-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(20px); border-radius: var(--radius); padding: 20px; border: 1px solid rgba(255,255,255,0.2); }
+        .balance-label { font-size: 0.85rem; opacity: 0.9; margin-bottom: 8px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .balance-amount { font-size: 2.8rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 16px; }
+        .balance-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .balance-item { background: rgba(255,255,255,0.1); padding: 12px; border-radius: var(--radius-sm); text-align: center; }
+        .balance-item-label { font-size: 0.7rem; opacity: 0.8; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .balance-item-value { font-weight: 700; font-size: 1rem; }
+        .positive { color: #69f0ae; }
+        .negative { color: #ff8a80; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: white;
+            border-top: 1px solid var(--border); display: flex; padding: 8px 4px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1); z-index: 100;
+            overflow-x: auto;
+        }
+        .nav-item {
+            flex: 1; min-width: 70px; display: flex; flex-direction: column; align-items: center;
+            padding: 8px 2px; border: none; background: transparent; cursor: pointer;
+            font-size: 0.7rem; color: var(--text-secondary); transition: all 0.3s;
+            border-radius: var(--radius-sm); gap: 4px;
+        }
+        .nav-item.active { color: var(--primary); font-weight: 600; background: rgba(46,125,50,0.1); }
+
+        .content { padding: 0 16px; max-width: 640px; margin: 0 auto; }
+        .section { display: none; animation: fadeIn 0.3s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--bg-white); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); border: 1px solid rgba(0,0,0,0.05); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--bg); }
+        .card-title { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .card-subtitle { font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px; }
+
+        .expense-breakdown { background: linear-gradient(135deg, #fff5f5 0%, #fff 100%); border: 2px solid #fed7d7; border-radius: var(--radius); padding: 16px; margin: 16px 0; }
+        .expense-title { font-weight: 700; color: var(--danger); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .expense-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .expense-total { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--danger); display: flex; justify-content: space-between; font-weight: 800; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+        .stat-card { background: linear-gradient(135deg, var(--bg) 0%, white 100%); border-radius: var(--radius-sm); padding: 16px; border: 1px solid var(--border); }
+        .stat-icon { width: 36px; height: 36px; margin-bottom: 8px; color: var(--primary); }
+        .stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; }
+        .stat-value { font-size: 1.3rem; font-weight: 700; }
+
+        .progress-container { margin: 16px 0; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; font-weight: 600; }
+        .progress-bar { background: var(--bg); border-radius: 10px; height: 12px; overflow: hidden; border: 1px solid var(--border); }
+        .progress-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+        .progress-fill.green { background: linear-gradient(90deg, #2e7d32 0%, #4caf50 100%); }
+        .progress-fill.blue { background: linear-gradient(90deg, #1976d2 0%, #42a5f5 100%); }
+        .progress-fill.orange { background: linear-gradient(90deg, #f59e0b 0%, #fb923c 100%); }
+        .progress-fill.purple { background: linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%); }
+
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white; font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { background: #bdbdbd; cursor: not-allowed; }
+        .btn-secondary { background: linear-gradient(135deg, #757575 0%, #616161 100%); }
+        .btn-small { padding: 10px 16px; font-size: 0.9rem; width: auto; }
+        .btn-danger { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); }
+        .btn-success { background: linear-gradient(135deg, #388e3c 0%, #2e7d32 100%); }
+
+        .clicker-container { text-align: center; padding: 30px 20px; background: linear-gradient(135deg, rgba(46,125,50,0.1) 0%, rgba(27,94,32,0.05) 100%); border-radius: var(--radius); }
+        .clicker-btn {
+            width: 180px; height: 180px; border-radius: 50%;
+            background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+            color: white; border: 8px solid rgba(255,255,255,0.3);
+            box-shadow: 0 10px 40px rgba(46,125,50,0.4);
+            font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: transform 0.1s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin: 0 auto;
+        }
+        .clicker-btn:active { transform: scale(0.95); }
+        .energy-bar { width: 100%; height: 8px; background: rgba(0,0,0,0.1); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+        .energy-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 4px; transition: width 0.3s; }
+
+        .asset-item, .hw-item, .ai-model-card, .os-item {
+            border: 2px solid var(--border); border-radius: var(--radius); padding: 16px;
+            margin-bottom: 14px; background: white; transition: all 0.3s;
+        }
+        .asset-header, .hw-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+        .asset-name { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .asset-price { font-size: 1.5rem; font-weight: 800; margin: 8px 0; }
+        .asset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+        .hw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; padding: 12px; background: var(--bg); border-radius: var(--radius-sm); }
+        .hw-stat { text-align: center; }
+        .hw-stat-label { font-size: 0.7rem; color: var(--text-secondary); display: block; }
+        .hw-stat-value { font-weight: 700; }
+        .hw-badge { padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; }
+        .hw-badge.budget { background: #e3f2fd; color: #1976d2; }
+        .hw-badge.medium { background: #fff3e0; color: #f57c00; }
+        .hw-badge.premium { background: #f3e5f5; color: #7b1fa2; }
+        .hw-badge.flagship { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #000; }
+        .hw-owned { margin: 12px 0; padding: 8px; background: var(--bg); border-radius: var(--radius-sm); text-align: center; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7); display: none; align-items: flex-end;
+            justify-content: center; z-index: 1000; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; width: 100%; max-width: 640px;
+            border-radius: 24px 24px 0 0; padding: 24px;
+            max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-title { font-size: 1.4rem; font-weight: 800; }
+        .modal-close { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        .chart-container { background: var(--bg); border-radius: var(--radius); padding: 16px; margin: 16px 0; height: 180px; border: 1px solid var(--border); }
+        .chart-svg { width: 100%; height: 100%; }
+        .chart-line { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .chart-area { fill: url(#chartGradient); opacity: 0.3; }
+
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+        .num-key { padding: 16px; font-size: 1.5rem; border: none; background: var(--bg); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .num-key:active { transform: scale(0.95); }
+        .num-key.zero { grid-column: span 2; }
+        .num-key.confirm { background: var(--primary); color: white; }
+        .num-key.delete { background: var(--danger); color: white; }
+
+        .account-card { padding: 16px; border-radius: var(--radius); margin-bottom: 16px; display: flex; align-items: center; gap: 16px; color: white; }
+        .account-card.from { background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%); }
+        .account-card.to { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .account-card.credit { background: linear-gradient(135deg, #1a237e 0%, #0d47a1 100%); }
+        .account-balance { font-size: 1.3rem; font-weight: 800; }
+
+        .toast-container { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); z-index: 2000; width: 90%; max-width: 400px; }
+        .toast { background: #1a1a1a; color: white; padding: 12px 16px; border-radius: var(--radius-sm); margin-top: 8px; display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); transition: all 0.3s; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%); }
+        .toast.error { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); }
+        .toast.warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+
+        .fab {
+            position: fixed; bottom: 100px; right: 20px;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white; border: none; box-shadow: 0 4px 20px rgba(46,125,50,0.4);
+            cursor: pointer; z-index: 90; display: flex; align-items: center; justify-content: center;
+        }
+        .fab:active { transform: scale(0.95); }
+
+        .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+        .card-item { aspect-ratio: 2/3; background: linear-gradient(135deg, #fff 0%, #f5f5f5 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: all 0.2s; }
+        .card-item:hover:not(.revealed) { transform: translateY(-5px); }
+        .card-item.revealed { background: linear-gradient(135deg, #ffd700 0%, #ffb300 100%); }
+        .card-item.joker { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); animation: shake 0.3s; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+        .timer-container { background: linear-gradient(135deg, rgba(46,125,50,0.1) 0%, rgba(27,94,32,0.05) 100%); border-radius: var(--radius); padding: 16px; margin: 16px 0; }
+        .timer-text { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; }
+        .timer-bar { background: var(--bg); border-radius: 10px; height: 10px; overflow: hidden; }
+        .timer-progress { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%); transition: width 1s linear; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; font-weight: 600; margin-bottom: 10px; }
+        .form-input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 1.1rem; }
+        .form-input:focus { outline: none; border-color: var(--primary); }
+
+        .ai-model-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .ai-model-stat { text-align: center; padding: 8px; background: var(--bg); border-radius: var(--radius-sm); }
+        .ai-model-status { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        .ai-model-status.development { background: #fff3e0; color: #f57c00; }
+        .ai-model-status.ready { background: #e8f5e9; color: #2e7d32; }
+        .ai-model-status.failed { background: #ffebee; color: #d32f2f; }
+
+        .os-item { cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .os-item.selected { border-color: var(--primary); background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); }
+        .os-price.free { color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <svg style="display:none;">
+        <symbol id="icon-wallet" viewBox="0 0 24 24"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14c1.1 0 2 .9 2 2v1"/><path d="M21 12H9a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"/><circle cx="17" cy="16" r="1"/></symbol>
+        <symbol id="icon-bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+        <symbol id="icon-pickaxe" viewBox="0 0 24 24"><path d="M14.5 2L22 9.5M2 22l7.5-7.5M11 5L5 11M14 8l2 2"/><path d="M5 11l2 2M16 6l2 2"/></symbol>
+        <symbol id="icon-robot" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></symbol>
+        <symbol id="icon-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+        <symbol id="icon-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+        <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+        <symbol id="icon-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+        <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+        <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+        <symbol id="icon-invest" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+        <symbol id="icon-deposit" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+        <symbol id="icon-credit" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></symbol>
+        <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+        <symbol id="icon-package" viewBox="0 0 24 24"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+        <symbol id="icon-trending-up" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></symbol>
+        <symbol id="icon-trending-down" viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></symbol>
+        <symbol id="icon-btc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 8h4.5a2.5 2.5 0 1 1 0 5H9m0 0h5a2.5 2.5 0 1 1 0 5H9m3-13v2m0 14v2"/></symbol>
+        <symbol id="icon-eth" viewBox="0 0 24 24"><path d="M12 2L4 12l8 10 8-10L12 2z"/><path d="M4 12l8 4 8-4"/></symbol>
+        <symbol id="icon-ton" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M8 10l4-4 4 4"/></symbol>
+        <symbol id="icon-sol" viewBox="0 0 24 24"><path d="M4 18h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2z"/><path d="M8 14h8"/></symbol>
+        <symbol id="icon-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol>
+        <symbol id="icon-silver" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></symbol>
+        <symbol id="icon-usdt" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12M8 10h8"/></symbol>
+        <symbol id="icon-stock" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+        <symbol id="icon-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+        <symbol id="icon-models" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+        <symbol id="icon-os" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+        <symbol id="icon-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+        <symbol id="icon-water" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></symbol>
+        <symbol id="icon-energy" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></symbol>
+    </svg>
+
+    <header class="header">
+        <div class="header-top">
+            <div class="header-title"><svg class="icon icon-lg"><use href="#icon-wallet"/></svg><span>SaidCoin Bank</span></div>
+            <div class="level-badge">Уровень <span id="levelDisplay">1</span></div>
+        </div>
+        <div class="balance-card">
+            <div class="balance-label"><svg class="icon icon-sm"><use href="#icon-wallet"/></svg>Общий баланс</div>
+            <div class="balance-amount" id="balance">5 000 ₽</div>
+            <div class="balance-grid">
+                <div class="balance-item"><div class="balance-item-label"><svg class="icon icon-sm"><use href="#icon-trending-up"/></svg>Доход/сек</div><div class="balance-item-value positive" id="income">+0 ₽</div></div>
+                <div class="balance-item"><div class="balance-item-label"><svg class="icon icon-sm"><use href="#icon-trending-down"/></svg>Расход/сек</div><div class="balance-item-value negative" id="expense">-0 ₽</div></div>
+                <div class="balance-item"><div class="balance-item-label"><svg class="icon icon-sm"><use href="#icon-deposit"/></svg>Депозит</div><div class="balance-item-value" id="depositDisplay">0 ₽</div></div>
+                <div class="balance-item"><div class="balance-item-label"><svg class="icon icon-sm"><use href="#icon-chart"/></svg>Чистыми</div><div class="balance-item-value" id="netIncome">0 ₽</div></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+        <section id="main" class="section active">
+            <div class="card">
+                <div class="card-header"><div><div class="card-title"><svg class="icon"><use href="#icon-bolt"/></svg>Быстрый заработок</div><div class="card-subtitle">Кликайте чтобы заработать SaidCoin</div></div></div>
+                <div class="clicker-container">
+                    <button class="clicker-btn" id="clickBtn"><svg class="icon" style="width:48px;height:48px"><use href="#icon-bolt"/></svg><span>Заработать</span></button>
+                    <div class="energy-bar"><div class="energy-fill" id="energyFill" style="width:100%"></div></div>
+                    <div style="margin-top:8px;font-size:0.85rem">Энергия: <strong id="energyDisplay">100/100</strong> ⚡</div>
+                    <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                        <div style="background:white;padding:12px;border-radius:10px;border:1px solid var(--border)"><div style="font-size:0.8rem;color:var(--text-secondary)">Всего кликов</div><div style="font-weight:700;font-size:1.2rem" id="clickCount">0</div></div>
+                        <div style="background:white;padding:12px;border-radius:10px;border:1px solid var(--border)"><div style="font-size:0.8rem;color:var(--text-secondary)">Заработано</div><div style="font-weight:700;font-size:1.2rem" id="clickEarnings">0 ₽</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><svg class="icon"><use href="#icon-chart"/></svg>Детализация расходов</div></div>
+                <div class="expense-breakdown">
+                    <div class="expense-title"><svg class="icon"><use href="#icon-alert"/></svg>Налоги и расходы</div>
+                    <div class="expense-item"><div class="expense-label"><svg class="icon icon-sm"><use href="#icon-energy"/></svg> Электричество</div><div class="expense-value" id="electricCost">0 ₽/сек</div></div>
+                    <div class="expense-item"><div class="expense-label"><svg class="icon icon-sm"><use href="#icon-water"/></svg> Водоснабжение</div><div class="expense-value" id="waterCost">0 ₽/сек</div></div>
+                    <div class="expense-item"><div class="expense-label"><svg class="icon icon-sm"><use href="#icon-tools"/></svg> Обслуживание</div><div class="expense-value" id="maintenanceCost">0 ₽/сек</div></div>
+                    <div class="expense-item"><div class="expense-label"><svg class="icon icon-sm"><use href="#icon-os"/></svg> Скидка ОС</div><div class="expense-value" style="color:var(--primary)" id="osDiscount">0%</div></div>
+                    <div class="expense-total"><span>Итого расходов:</span><span style="color:var(--danger)" id="totalExpense">0 ₽/сек</span></div>
+                </div>
+                <div class="progress-container"><div class="progress-label"><span>Эффективность</span><span id="efficiencyPercent">100%</span></div><div class="progress-bar"><div class="progress-fill green" id="efficiencyBar" style="width:100%"></div></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom:16px"><svg class="icon"><use href="#icon-chart"/></svg>Статистика империи</div>
+                <div class="stats-grid">
+                    <div class="stat-card"><svg class="stat-icon"><use href="#icon-pickaxe"/></svg><div class="stat-label">Майнинг ферм</div><div class="stat-value" id="miningCount">0</div><div class="stat-subvalue">Доход: <span id="miningIncome">0</span> ₽/сек</div></div>
+                    <div class="stat-card"><svg class="stat-icon"><use href="#icon-robot"/></svg><div class="stat-label">ИИ серверов</div><div class="stat-value" id="aiCount">0</div><div class="stat-subvalue">Доход: <span id="aiIncome">0</span> ₽/сек</div></div>
+                    <div class="stat-card"><svg class="stat-icon"><use href="#icon-invest"/></svg><div class="stat-label">Активов</div><div class="stat-value" id="assetsCount">0</div><div class="stat-subvalue">Стоимость: <span id="assetsValue">0</span> ₽</div></div>
+                    <div class="stat-card"><svg class="stat-icon"><use href="#icon-credit"/></svg><div class="stat-label">Кредит</div><div class="stat-value" id="creditDisplay">0 ₽</div><div class="stat-subvalue">Лимит: 10 000 ₽</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom:16px"><svg class="icon"><use href="#icon-check"/></svg>Прогресс</div>
+                <div class="progress-container"><div class="progress-label"><span>До следующего уровня</span><span id="levelProgress">0/50000 ₽</span></div><div class="progress-bar"><div class="progress-fill blue" id="levelBar" style="width:0%"></div></div></div>
+            </div>
+        </section>
+
+        <section id="invest" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-invest"/></svg>Инвестиционный рынок</div><div class="timer-container"><div class="timer-text"><span><svg class="icon icon-sm"><use href="#icon-clock"/></svg> До обновления цен</span><strong id="marketTimer">25</strong> сек</div><div class="timer-bar"><div class="timer-progress" id="timerProgress" style="width:100%"></div></div></div></div>
+            <div id="assetsList"></div>
+        </section>
+
+        <section id="mining" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-pickaxe"/></svg>Майнинговое оборудование</div><div class="card-subtitle">Покупайте оборудование для пассивного дохода</div></div>
+            <div id="miningList"></div>
+        </section>
+
+        <section id="ai" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-robot"/></svg>ИИ Дата-центры</div><div class="card-subtitle">Серверы для обучения искусственного интеллекта</div></div>
+            <div id="aiList"></div>
+        </section>
+
+        <section id="deposit" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-deposit"/></svg>Депозит</div><div class="card-subtitle">Ставка: 15% годовых</div></div>
+            <div class="card"><div style="font-size:2rem;font-weight:800;margin-bottom:16px" id="depositBalance">0 ₽</div><button class="btn" onclick="openDepositModal()"><svg class="icon"><use href="#icon-plus"/></svg> Пополнить</button><button class="btn btn-secondary" onclick="withdrawDeposit()" style="margin-top:10px"><svg class="icon"><use href="#icon-minus"/></svg> Снять</button></div>
+        </section>
+
+        <section id="credit" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-credit"/></svg>Кредит</div><div class="card-subtitle">Ставка: 5% в день</div></div>
+            <div class="card"><div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;padding:8px 0"><span>Использовано</span><span style="font-weight:700;color:var(--danger)" id="creditUsed">0 ₽</span></div><div style="display:flex;justify-content:space-between;padding:8px 0"><span>Доступно</span><span style="font-weight:700;color:var(--primary)" id="creditAvailable">10 000 ₽</span></div></div><button class="btn" onclick="openCreditModal()"><svg class="icon"><use href="#icon-bolt"/></svg> Взять кредит</button><button class="btn btn-secondary" id="repayCreditBtn" onclick="repayCredit()" style="margin-top:10px;display:none"><svg class="icon"><use href="#icon-check"/></svg> Погасить</button></div>
+        </section>
+
+        <section id="bet" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-target"/></svg>Найди Джокера</div><div class="card-subtitle">Угадай карту и умножь ставку до x8</div></div>
+            <div class="card">
+                <div style="text-align:center;margin-bottom:20px"><div>Текущий выигрыш</div><div style="font-size:2rem;font-weight:800" id="currentBet">0 ₽</div><div style="font-size:0.85rem">Следующий: <span id="potentialWin">0 ₽</span></div></div>
+                <div class="cards-grid" id="cardsGrid"><div class="card-item" data-index="0"><svg class="icon" style="width:40px;height:40px"><use href="#icon-card"/></svg></div><div class="card-item" data-index="1"><svg class="icon" style="width:40px;height:40px"><use href="#icon-card"/></svg></div><div class="card-item" data-index="2"><svg class="icon" style="width:40px;height:40px"><use href="#icon-card"/></svg></div></div>
+                <div id="betControls"><div class="form-group"><div class="form-label">Сумма ставки</div><input type="number" class="form-input" id="betAmountInput" placeholder="0"></div><button class="btn" onclick="startBetGame()">Начать игру</button></div>
+                <div class="game-buttons" id="gameButtons" style="display:none;margin-top:16px"><button class="btn btn-success" onclick="takeWin()">Забрать</button><button class="btn" onclick="continueGame()">Продолжить</button></div>
+            </div>
+        </section>
+
+        <section id="aimodels" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-models"/></svg>ИИ Модели</div><div class="card-subtitle">Разрабатывайте модели для пассивного дохода</div></div>
+            <div class="card"><button class="btn" onclick="openModelDevelopment()"><svg class="icon"><use href="#icon-plus"/></svg> Разработать модель</button></div>
+            <div id="aiModelsList"></div>
+        </section>
+
+        <section id="os" class="section">
+            <div class="card"><div class="card-title"><svg class="icon"><use href="#icon-os"/></svg>Операционная система</div><div class="card-subtitle">Дорогие ОС снижают расходы на электричество и воду</div></div>
+            <div id="osList"></div>
+        </section>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('main', event)"><svg class="icon"><use href="#icon-home"/></svg><span>Главная</span></button>
+        <button class="nav-item" onclick="switchTab('invest', event)"><svg class="icon"><use href="#icon-invest"/></svg><span>Инвестиции</span></button>
+        <button class="nav-item" onclick="switchTab('mining', event)"><svg class="icon"><use href="#icon-pickaxe"/></svg><span>Майнинг</span></button>
+        <button class="nav-item" onclick="switchTab('ai', event)"><svg class="icon"><use href="#icon-robot"/></svg><span>ИИ</span></button>
+        <button class="nav-item" onclick="switchTab('bet', event)"><svg class="icon"><use href="#icon-target"/></svg><span>Ставка</span></button>
+        <button class="nav-item" onclick="switchTab('deposit', event)"><svg class="icon"><use href="#icon-deposit"/></svg><span>Депозит</span></button>
+        <button class="nav-item" onclick="switchTab('credit', event)"><svg class="icon"><use href="#icon-credit"/></svg><span>Кредит</span></button>
+        <button class="nav-item" onclick="switchTab('aimodels', event)"><svg class="icon"><use href="#icon-models"/></svg><span>ИИ Модели</span></button>
+        <button class="nav-item" onclick="switchTab('os', event)"><svg class="icon"><use href="#icon-os"/></svg><span>ОС</span></button>
+    </nav>
+
+    <button class="fab" onclick="quickEarn()"><svg class="icon"><use href="#icon-bolt"/></svg></button>
+
+    <div class="modal-overlay" id="investModal"><div class="modal"><div class="modal-header"><div class="modal-title" id="investModalTitle">Покупка актива</div><button class="modal-close" onclick="closeModal('investModal')"><svg class="icon"><use href="#icon-x"/></svg></button></div><div class="chart-container"><svg class="chart-svg" viewBox="0 0 400 180" preserveAspectRatio="none"><defs><linearGradient id="chartGradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color: var(--primary); stop-opacity: 0.4"/><stop offset="100%" style="stop-color: var(--primary); stop-opacity: 0"/></linearGradient></defs><path class="chart-area" id="chartArea"/><path class="chart-line" id="chartLine"/></svg></div><div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><div style="font-size:0.85rem;color:var(--text-secondary)">Текущая цена</div><div style="font-size:1.6rem;font-weight:800" id="modalPrice">0 ₽</div></div><div><div style="font-size:0.85rem;color:var(--text-secondary)">Изменение</div><div style="font-size:1.6rem;font-weight:800" id="modalChange">0%</div></div></div><div class="account-card from"><svg class="account-icon"><use href="#icon-wallet"/></svg><div class="account-info"><div class="account-name">Основной счёт</div><div class="account-balance" id="modalBalance">0 ₽</div></div></div><div class="form-group"><div class="form-label">Количество</div><input type="text" class="form-input" id="investInput" placeholder="0" readonly></div><div class="numpad"><button class="num-key" onclick="numInput('1')">1</button><button class="num-key" onclick="numInput('2')">2</button><button class="num-key" onclick="numInput('3')">3</button><button class="num-key" onclick="numInput('4')">4</button><button class="num-key" onclick="numInput('5')">5</button><button class="num-key" onclick="numInput('6')">6</button><button class="num-key" onclick="numInput('7')">7</button><button class="num-key" onclick="numInput('8')">8</button><button class="num-key" onclick="numInput('9')">9</button><button class="num-key delete" onclick="numInput('del')"><svg class="icon"><use href="#icon-x"/></svg></button><button class="num-key zero" onclick="numInput('0')">0</button><button class="num-key confirm" onclick="confirmInvest()">Купить</button></div></div></div>
+
+    <div class="modal-overlay" id="depositModal"><div class="modal"><div class="modal-header"><div class="modal-title">Пополнение депозита</div><button class="modal-close" onclick="closeModal('depositModal')"><svg class="icon"><use href="#icon-x"/></svg></button></div><div class="account-card from"><svg class="account-icon"><use href="#icon-wallet"/></svg><div class="account-info"><div class="account-name">Основной счёт</div><div class="account-balance" id="depositFromBalance">0 ₽</div></div></div><div class="form-group"><div class="form-label">Сумма</div><input type="text" class="form-input" id="depositAmountInput" placeholder="0" readonly></div><div class="numpad"><button class="num-key" onclick="depositNumInput('1')">1</button><button class="num-key" onclick="depositNumInput('2')">2</button><button class="num-key" onclick="depositNumInput('3')">3</button><button class="num-key" onclick="depositNumInput('4')">4</button><button class="num-key" onclick="depositNumInput('5')">5</button><button class="num-key" onclick="depositNumInput('6')">6</button><button class="num-key" onclick="depositNumInput('7')">7</button><button class="num-key" onclick="depositNumInput('8')">8</button><button class="num-key" onclick="depositNumInput('9')">9</button><button class="num-key delete" onclick="depositNumInput('del')"><svg class="icon"><use href="#icon-x"/></svg></button><button class="num-key zero" onclick="depositNumInput('0')">0</button><button class="num-key confirm" onclick="confirmDeposit()">Пополнить</button></div></div></div>
+
+    <div class="modal-overlay" id="creditModal"><div class="modal"><div class="modal-header"><div class="modal-title">Взять кредит</div><button class="modal-close" onclick="closeModal('creditModal')"><svg class="icon"><use href="#icon-x"/></svg></button></div><div class="account-card credit"><svg class="account-icon"><use href="#icon-credit"/></svg><div class="account-info"><div class="account-name">SAIDBANK</div><div class="account-balance">Доступно: <span id="creditModalAvailable">10 000</span> ₽</div></div></div><div class="form-group"><div class="form-label">Сумма</div><input type="text" class="form-input" id="creditAmountInput" placeholder="0" readonly></div><div class="numpad"><button class="num-key" onclick="creditNumInput('1')">1</button><button class="num-key" onclick="creditNumInput('2')">2</button><button class="num-key" onclick="creditNumInput('3')">3</button><button class="num-key" onclick="creditNumInput('4')">4</button><button class="num-key" onclick="creditNumInput('5')">5</button><button class="num-key" onclick="creditNumInput('6')">6</button><button class="num-key" onclick="creditNumInput('7')">7</button><button class="num-key" onclick="creditNumInput('8')">8</button><button class="num-key" onclick="creditNumInput('9')">9</button><button class="num-key delete" onclick="creditNumInput('del')"><svg class="icon"><use href="#icon-x"/></svg></button><button class="num-key zero" onclick="creditNumInput('0')">0</button><button class="num-key confirm" onclick="confirmCredit()">Получить</button></div></div></div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ========== СБАЛАНСИРОВАННАЯ ЭКОНОМИКА (СТАРТ 5000) ==========
+        const CONFIG = {
+            clickValue: 5,
+            clickEnergy: 100,
+            clickEnergyRegen: 2,
+            marketInterval: 25,
+            depositRate: 0.15,
+            creditLimit: 10000,
+            creditRate: 0.05,
+            levelBase: 50000,
+            levelMultiplier: 2.5,
+            priceInflation: 1.015,
+            
+            osData: [
+                { id: 'free', name: 'SaidOS Free', cost: 0, discount: 0, desc: 'Базовая версия' },
+                { id: 'server', name: 'SaidOS Server', cost: 20000, discount: 0.08, desc: '-8% к расходам' },
+                { id: 'saidms', name: 'SaidMS', cost: 100000, discount: 0.18, desc: '-18% к расходам' },
+                { id: 'linwai', name: 'LINWAI', cost: 500000, discount: 0.28, desc: '-28% к расходам' },
+                { id: 'avellon', name: 'Avellon', cost: 2000000, discount: 0.38, desc: '-38% к расходам' }
+            ],
+            
+            assets: [
+                { id: 'btc', name: 'Bitcoin', symbol: 'BTC', basePrice: 50000, volatility: 0.05, icon: 'icon-btc' },
+                { id: 'eth', name: 'Ethereum', symbol: 'ETH', basePrice: 30000, volatility: 0.06, icon: 'icon-eth' },
+                { id: 'ton', name: 'Toncoin', symbol: 'TON', basePrice: 5000, volatility: 0.08, icon: 'icon-ton' },
+                { id: 'sol', name: 'Solana', symbol: 'SOL', basePrice: 15000, volatility: 0.07, icon: 'icon-sol' },
+                { id: 'gold', name: 'Золото', symbol: 'XAU', basePrice: 25000, volatility: 0.02, icon: 'icon-gold' },
+                { id: 'silver', name: 'Серебро', symbol: 'XAG', basePrice: 4000, volatility: 0.03, icon: 'icon-silver' },
+                { id: 'usdt', name: 'USDT', symbol: 'USDT', basePrice: 100, volatility: 0.001, icon: 'icon-usdt' },
+                { id: 'it', name: 'IT Акции', symbol: 'IT', basePrice: 12000, volatility: 0.04, icon: 'icon-stock' }
+            ],
+            
+            miningHardware: [
+                { id: 'nerd', name: 'NerdMiner', cost: 3000, income: 0.6, power: 60, water: 0, category: 'budget', tier: 1 },
+                { id: 'fluminer', name: 'Fluminer T3', cost: 8000, income: 1.4, power: 120, water: 0, category: 'budget', tier: 1 },
+                { id: 'm30s', name: 'Whatsminer M30S++', cost: 25000, income: 3.5, power: 250, water: 0, category: 'budget', tier: 2 },
+                { id: 'gtx1660', name: 'GPU ферма GTX 1660', cost: 45000, income: 5.5, power: 380, water: 0, category: 'budget', tier: 2 },
+                { id: 's21pro', name: 'Antminer S21 Pro', cost: 120000, income: 14, power: 700, water: 0, category: 'medium', tier: 3 },
+                { id: 'm60s', name: 'Whatsminer M60S', cost: 200000, income: 24, power: 950, water: 0, category: 'medium', tier: 3 },
+                { id: 'rtx4090', name: 'GPU ферма 8x RTX 4090', cost: 380000, income: 42, power: 1300, water: 0, category: 'medium', tier: 4 },
+                { id: 'l9', name: 'Antminer L9', cost: 750000, income: 85, power: 2200, water: 0, category: 'premium', tier: 4 },
+                { id: 's21xp', name: 'Antminer S21 XP Hydro', cost: 1500000, income: 170, power: 3200, water: 300, category: 'premium', tier: 5 },
+                { id: 's23', name: 'Bitmain S23 Hydro', cost: 3500000, income: 380, power: 5500, water: 700, category: 'flagship', tier: 6, badge: '👑' }
+            ],
+            
+            aiHardware: [
+                { id: 'lambda', name: 'Lambda Blade 4x 4090', cost: 400000, income: 70, power: 1100, water: 0, category: 'budget', tier: 2 },
+                { id: 'asus', name: 'ASUS ESC4000 G4', cost: 600000, income: 105, power: 1450, water: 0, category: 'budget', tier: 2 },
+                { id: '3090', name: 'Ферма 8x RTX 3090', cost: 320000, income: 58, power: 900, water: 0, category: 'budget', tier: 1 },
+                { id: 'gigabyte', name: 'Gigabyte G293-Z43', cost: 1200000, income: 210, power: 2500, water: 0, category: 'medium', tier: 3 },
+                { id: 'dell', name: 'Dell PowerEdge XE8640', cost: 2000000, income: 350, power: 3600, water: 0, category: 'medium', tier: 4 },
+                { id: 'dgx', name: 'NVIDIA DGX H200', cost: 6500000, income: 1100, power: 8000, water: 800, category: 'premium', tier: 5 },
+                { id: 'gb200', name: 'NVIDIA GB200 NVL72', cost: 20000000, income: 3800, power: 18000, water: 2500, category: 'flagship', tier: 6, badge: '👑' }
+            ],
+            
+            aiModelTypes: [
+                { id: 'image_small', name: 'Генератор изображений (Small)', cost: 50000, developmentTime: 300, successRate: 0.8, income: 70, maintenance: 10, requiredTier: 1 },
+                { id: 'image_medium', name: 'Генератор изображений (Medium)', cost: 200000, developmentTime: 600, successRate: 0.7, income: 280, maintenance: 40, requiredTier: 2 },
+                { id: 'chat_small', name: 'Чат-бот (Small)', cost: 100000, developmentTime: 400, successRate: 0.75, income: 140, maintenance: 20, requiredTier: 1 },
+                { id: 'chat_large', name: 'Чат-бот (Large)', cost: 500000, developmentTime: 900, successRate: 0.65, income: 700, maintenance: 100, requiredTier: 3 },
+                { id: 'agi', name: 'AGI Prototype', cost: 2000000, developmentTime: 1800, successRate: 0.5, income: 3500, maintenance: 500, requiredTier: 5 }
+            ]
+        };
+
+        let game = {
+            money: 5000,
+            totalEarned: 5000,
+            clickCount: 0,
+            clickEarnings: 0,
+            level: 1,
+            osLevel: 'free',
+            deposit: 0,
+            lastDepositUpdate: Date.now(),
+            credit: 0,
+            assets: {},
+            mining: {},
+            ai: {},
+            aiModels: [],
+            marketPrices: {},
+            marketChanges: {},
+            chartData: {},
+            lastMarketTime: Date.now(),
+            hardwarePrices: {},
+            clickEnergy: CONFIG.clickEnergy,
+            lastEnergyUpdate: Date.now(),
+            betGame: { active: false, currentBet: 0, totalWon: 0, round: 1, multiplier: 1 }
+        };
+
+        CONFIG.assets.forEach(a => {
+            game.assets[a.id] = 0;
+            game.marketPrices[a.id] = a.basePrice;
+            game.marketChanges[a.id] = 0;
+            game.chartData[a.id] = Array(20).fill(a.basePrice);
+        });
+        CONFIG.miningHardware.forEach(m => game.mining[m.id] = 0);
+        CONFIG.aiHardware.forEach(a => game.ai[a.id] = 0);
+        [...CONFIG.miningHardware, ...CONFIG.aiHardware].forEach(hw => { game.hardwarePrices[hw.id] = hw.cost; });
+
+        let currentInvestAsset = null, tempInvestInput = '', tempDepositInput = '', tempCreditInput = '';
+
+        function init() {
+            loadGame();
+            renderAll();
+            setInterval(gameLoop, 1000);
+            setInterval(marketLoop, 1000);
+            setInterval(saveGame, 30000);
+            setInterval(claimCreditInterest, 86400000);
+            setInterval(processAIModels, 1000);
+            document.getElementById('clickBtn').addEventListener('click', handleQuickEarn);
+            document.querySelectorAll('.modal-overlay').forEach(overlay => {
+                overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(overlay.id); });
+            });
+            showToast('Добро пожаловать в SaidCoin Bank!', 'success');
+        }
+
+        // Начисление процентов по депозиту за прошедшее время
+        function applyDepositInterest() {
+            const now = Date.now();
+            if (game.deposit > 0 && game.lastDepositUpdate) {
+                const seconds = (now - game.lastDepositUpdate) / 1000;
+                if (seconds > 0) {
+                    const depositIncome = game.deposit * CONFIG.depositRate / 31536000 * seconds;
+                    if (depositIncome > 0) {
+                        game.money += depositIncome;
+                        showToast(`💰 Начислены проценты по депозиту: +${Math.floor(depositIncome)} ₽`, 'success');
+                    }
+                }
+            }
+            game.lastDepositUpdate = now;
+        }
+
+        function gameLoop() {
+            const now = Date.now();
+            const elapsed = (now - game.lastEnergyUpdate) / 1000;
+            game.clickEnergy = Math.min(CONFIG.clickEnergy, game.clickEnergy + elapsed * CONFIG.clickEnergyRegen);
+            game.lastEnergyUpdate = now;
+            document.getElementById('energyFill').style.width = (game.clickEnergy / CONFIG.clickEnergy * 100) + '%';
+            document.getElementById('energyDisplay').textContent = Math.floor(game.clickEnergy) + '/' + CONFIG.clickEnergy;
+            
+            let grossIncome = 0, miningIncome = 0, aiIncome = 0, aiModelIncome = 0;
+            let totalPower = 0, totalWater = 0, totalMaintenance = 0;
+            
+            CONFIG.miningHardware.forEach(hw => {
+                const count = game.mining[hw.id];
+                if (count > 0) {
+                    miningIncome += hw.income * count;
+                    grossIncome += hw.income * count;
+                    totalPower += hw.power * count;
+                    totalWater += hw.water * count;
+                }
+            });
+            
+            CONFIG.aiHardware.forEach(hw => {
+                const count = game.ai[hw.id];
+                if (count > 0) {
+                    aiIncome += hw.income * count;
+                    grossIncome += hw.income * count;
+                    totalPower += hw.power * count;
+                    totalWater += hw.water * count;
+                }
+            });
+            
+            game.aiModels.forEach(model => {
+                if (model.status === 'ready' && model.assignedTo) {
+                    const hw = [...CONFIG.aiHardware, ...CONFIG.miningHardware].find(h => h.id === model.assignedTo);
+                    const hwOwned = hw ? (game.ai[hw.id] || game.mining[hw.id] || 0) : 0;
+                    if (hwOwned > 0 && hw.tier >= model.requiredTier) {
+                        aiModelIncome += model.income;
+                        totalMaintenance += model.maintenance;
+                    }
+                }
+            });
+            grossIncome += aiModelIncome;
+            
+            const os = CONFIG.osData.find(o => o.id === game.osLevel);
+            const discount = os ? os.discount : 0;
+            
+            const electricCost = totalPower * 0.0025;
+            const waterCost = totalWater * 0.008;
+            const deviceCount = Object.values(game.mining).reduce((a,b)=>a+b,0) + Object.values(game.ai).reduce((a,b)=>a+b,0);
+            const maintenanceCost = deviceCount * 0.12 + totalMaintenance;
+            const totalExpense = (electricCost + waterCost + maintenanceCost) * (1 - discount);
+            let netIncome = grossIncome - totalExpense;
+            
+            // Защита от отрицательного баланса
+            if (game.money + netIncome < 0) {
+                netIncome = -game.money;
+                game.money = 0;
+            } else {
+                game.money += netIncome;
+            }
+            if (netIncome > 0) game.totalEarned += netIncome;
+            
+            // Начисляем проценты по депозиту
+            if (game.deposit > 0) {
+                const seconds = (now - game.lastDepositUpdate) / 1000;
+                const depositIncome = game.deposit * CONFIG.depositRate / 31536000 * seconds;
+                if (depositIncome > 0.001) {
+                    game.money += depositIncome;
+                    game.lastDepositUpdate = now;
+                }
+            }
+            
+            updateLevel();
+            updateHeader(grossIncome, totalExpense, netIncome, electricCost, waterCost, maintenanceCost, discount, miningIncome, aiIncome, aiModelIncome);
+        }
+
+        function updateLevel() {
+            const threshold = Math.floor(CONFIG.levelBase * Math.pow(CONFIG.levelMultiplier, game.level - 1));
+            if (game.totalEarned >= threshold) {
+                game.level++;
+                showToast('🎉 Уровень повышен! Теперь уровень ' + game.level, 'success');
+            }
+        }
+
+        function marketLoop() {
+            const now = Date.now();
+            const elapsed = (now - game.lastMarketTime) / 1000;
+            document.getElementById('marketTimer').textContent = Math.ceil(Math.max(0, CONFIG.marketInterval - elapsed));
+            document.getElementById('timerProgress').style.width = Math.min(100, (elapsed / CONFIG.marketInterval) * 100) + '%';
+            if (elapsed >= CONFIG.marketInterval) {
+                updateMarketPrices();
+                game.lastMarketTime = now;
+                renderAssets();
+                if (currentInvestAsset) updateInvestModal();
+            }
+        }
+
+        function updateMarketPrices() {
+            CONFIG.assets.forEach(asset => {
+                const change = 1 + (Math.random() * asset.volatility * 2 - asset.volatility);
+                let newPrice = game.marketPrices[asset.id] * change;
+                newPrice = Math.max(asset.basePrice * 0.3, Math.min(newPrice, asset.basePrice * 3));
+                game.marketChanges[asset.id] = ((newPrice - game.marketPrices[asset.id]) / game.marketPrices[asset.id] * 100).toFixed(2);
+                game.marketPrices[asset.id] = newPrice;
+                game.chartData[asset.id].push(newPrice);
+                if (game.chartData[asset.id].length > 20) game.chartData[asset.id].shift();
+            });
+        }
+
+        function processAIModels() {
+            const now = Date.now();
+            game.aiModels.forEach(model => {
+                if (model.status === 'development' && (now - model.startTime) / 1000 >= model.developmentTime) {
+                    model.status = Math.random() < model.successRate ? 'ready' : 'failed';
+                    showToast(model.status === 'ready' ? '✅ Модель "' + model.name + '" готова!' : '❌ Разработка "' + model.name + '" провалена', model.status === 'ready' ? 'success' : 'error');
+                    renderAIModels();
+                }
+            });
+        }
+
+        function claimCreditInterest() {
+            if (game.credit > 0) {
+                if (game.credit >= CONFIG.creditLimit) {
+                    showToast('⚠️ Кредитный лимит превышен! Погасите кредит, чтобы избежать дальнейших штрафов.', 'warning');
+                    return;
+                }
+                const interest = game.credit * CONFIG.creditRate;
+                game.credit += interest;
+                showToast('📉 Процент по кредиту: +' + Math.floor(interest) + ' ₽', 'warning');
+                renderCredit();
+                updateHeader();
+            }
+        }
+
+        function openModelDevelopment() {
+            const type = prompt('Выберите тип модели:\n1 - Генератор изображений (Small) - 50 000 ₽\n2 - Генератор изображений (Medium) - 200 000 ₽\n3 - Чат-бот (Small) - 100 000 ₽\n4 - Чат-бот (Large) - 500 000 ₽\n5 - AGI Prototype - 2 000 000 ₽');
+            if (!type) return;
+            const idx = parseInt(type) - 1;
+            if (idx < 0 || idx >= CONFIG.aiModelTypes.length) { showToast('❌ Неверный выбор', 'error'); return; }
+            const mt = CONFIG.aiModelTypes[idx];
+            if (game.money < mt.cost) { showToast('❌ Недостаточно средств', 'error'); return; }
+            game.money -= mt.cost;
+            game.aiModels.push({
+                id: Date.now(),
+                name: mt.name,
+                type: mt.id,
+                cost: mt.cost,
+                developmentTime: mt.developmentTime,
+                successRate: mt.successRate,
+                income: mt.income,
+                maintenance: mt.maintenance,
+                requiredTier: mt.requiredTier,
+                status: 'development',
+                startTime: Date.now(),
+                assignedTo: null
+            });
+            renderAIModels();
+            updateHeader();
+            showToast('🚀 Начата разработка: ' + mt.name, 'success');
+        }
+
+        function sellAIModel(id) {
+            const i = game.aiModels.findIndex(m => m.id === id);
+            if (i === -1 || game.aiModels[i].status !== 'ready') return;
+            const m = game.aiModels[i];
+            const price = Math.floor(m.cost * 0.5);
+            game.money += price;
+            game.aiModels.splice(i, 1);
+            renderAIModels();
+            updateHeader();
+            showToast('💰 Продано за ' + price + ' ₽', 'success');
+        }
+
+        function assignModelToHardware(modelId, hardwareId) {
+            const model = game.aiModels.find(m => m.id === modelId);
+            if (!model || model.status !== 'ready') return;
+            const hw = [...CONFIG.aiHardware, ...CONFIG.miningHardware].find(h => h.id === hardwareId);
+            if (!hw) return;
+            const hwOwned = game.ai[hw.id] || game.mining[hw.id] || 0;
+            if (hwOwned === 0) { showToast('❌ У вас нет этого оборудования', 'error'); return; }
+            if (hw.tier < model.requiredTier) {
+                showToast('❌ ' + hw.name + ' недостаточно мощный для ' + model.name + ' (нужен Tier ' + model.requiredTier + ')', 'error');
+                return;
+            }
+            model.assignedTo = hardwareId;
+            showToast('✅ ' + model.name + ' назначен на ' + hw.name, 'success');
+            renderAIModels();
+            updateHeader();
+        }
+
+        function startBetGame() {
+            const bet = parseInt(document.getElementById('betAmountInput').value);
+            if (!bet || bet <= 0 || bet > game.money) {
+                showToast(!bet ? 'Введите сумму' : 'Недостаточно средств', 'error');
+                return;
+            }
+            game.money -= bet;
+            game.betGame = { active: true, currentBet: bet, totalWon: bet, round: 1, multiplier: 1 };
+            document.getElementById('betControls').style.display = 'none';
+            document.getElementById('gameButtons').style.display = 'grid';
+            updateBetDisplay();
+            renderCards();
+            updateHeader();
+        }
+
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const c = document.createElement('div');
+                c.className = 'card-item';
+                c.dataset.index = i;
+                c.innerHTML = '<svg class="icon" style="width:40px;height:40px"><use href="#icon-card"/></svg>';
+                c.onclick = () => revealCard(i);
+                grid.appendChild(c);
+            }
+        }
+
+        function revealCard(index) {
+            if (!game.betGame.active) return;
+            const jokerChance = [1/3, 1/2, 2/3][game.betGame.round - 1] || 1;
+            const isJoker = Math.random() < jokerChance;
+            const cards = document.querySelectorAll('.card-item');
+            cards.forEach(c => c.style.pointerEvents = 'none');
+            const card = cards[index];
+            card.classList.add('revealed');
+            if (isJoker) {
+                card.classList.add('joker');
+                card.innerHTML = '<svg class="icon" style="width:40px;height:40px"><use href="#icon-x"/></svg>';
+                showToast('💀 Джокер! Ставка сгорела', 'error');
+                game.betGame.active = false;
+                setTimeout(resetBetGame, 2000);
+            } else {
+                card.innerHTML = '<svg class="icon" style="width:40px;height:40px"><use href="#icon-check"/></svg>';
+                game.betGame.multiplier *= 2;
+                game.betGame.totalWon = game.betGame.currentBet * game.betGame.multiplier;
+                updateBetDisplay();
+                showToast('✅ Угадал! Выигрыш: ' + game.betGame.totalWon + ' ₽', 'success');
+                if (game.betGame.round >= 3) {
+                    setTimeout(() => takeWin(), 1500);
+                }
+            }
+        }
+
+        function continueGame() {
+            if (!game.betGame.active) return;
+            if (game.betGame.round >= 3) {
+                showToast('⚠️ Максимум раундов достигнут!', 'warning');
+                return;
+            }
+            game.betGame.round++;
+            renderCards();
+            updateBetDisplay();
+        }
+
+        function takeWin() {
+            if (!game.betGame.active) return;
+            game.money += game.betGame.totalWon;
+            showToast('💰 Забрано ' + game.betGame.totalWon + ' ₽', 'success');
+            resetBetGame();
+            updateHeader();
+        }
+
+        function resetBetGame() {
+            game.betGame = { active: false, currentBet: 0, totalWon: 0, round: 1, multiplier: 1 };
+            document.getElementById('betControls').style.display = 'block';
+            document.getElementById('gameButtons').style.display = 'none';
+            document.getElementById('betAmountInput').value = '';
+            updateBetDisplay();
+            renderCards();
+        }
+
+        function updateBetDisplay() {
+            document.getElementById('currentBet').textContent = game.betGame.totalWon + ' ₽';
+            const next = game.betGame.round < 3 ? game.betGame.totalWon * 2 : 0;
+            document.getElementById('potentialWin').textContent = next > 0 ? formatNumber(next) + ' ₽' : '—';
+        }
+
+        function handleQuickEarn() {
+            if (game.clickEnergy < 1) {
+                showToast('⚡ Нет энергии! Подождите...', 'warning');
+                return;
+            }
+            game.money += CONFIG.clickValue;
+            game.totalEarned += CONFIG.clickValue;
+            game.clickCount++;
+            game.clickEarnings += CONFIG.clickValue;
+            game.clickEnergy--;
+            updateLevel();
+            updateHeader();
+            const btn = document.getElementById('clickBtn');
+            btn.style.transform = 'scale(0.95)';
+            setTimeout(() => btn.style.transform = '', 100);
+        }
+
+        function quickEarn() {
+            handleQuickEarn();
+            showToast('+' + CONFIG.clickValue + ' ₽', 'success');
+        }
+
+        function openInvestModal(id) {
+            currentInvestAsset = id;
+            tempInvestInput = '';
+            const a = CONFIG.assets.find(x => x.id === id);
+            document.getElementById('investModalTitle').textContent = 'Покупка ' + a.name;
+            document.getElementById('investInput').value = '';
+            updateInvestModal();
+            document.getElementById('investModal').classList.add('active');
+        }
+
+        function updateInvestModal() {
+            if (!currentInvestAsset) return;
+            const p = game.marketPrices[currentInvestAsset];
+            const c = game.marketChanges[currentInvestAsset];
+            document.getElementById('modalPrice').textContent = formatNumber(Math.floor(p)) + ' ₽';
+            document.getElementById('modalChange').textContent = (c >= 0 ? '+' : '') + c + '%';
+            document.getElementById('modalChange').style.color = c >= 0 ? 'var(--primary)' : 'var(--danger)';
+            document.getElementById('modalBalance').textContent = formatNumber(Math.floor(game.money)) + ' ₽';
+            document.getElementById('investInput').value = tempInvestInput;
+            drawChart(currentInvestAsset);
+        }
+
+        function drawChart(aid) {
+            const d = game.chartData[aid];
+            if (!d || d.length === 0) return;
+            const w = 400, h = 180, p = 20;
+            const mi = Math.min(...d) * 0.98;
+            const ma = Math.max(...d) * 1.02;
+            const rg = ma - mi;
+            const pts = d.map((v, i) => [(i / (d.length - 1)) * (w - 2 * p) + p, h - p - ((v - mi) / rg) * (h - 2 * p)].join(','));
+            document.getElementById('chartLine').setAttribute('d', 'M ' + pts.join(' L '));
+            document.getElementById('chartArea').setAttribute('d', 'M ' + pts.join(' L ') + ' L ' + (w - p) + ',' + (h - p) + ' L ' + p + ',' + (h - p) + ' Z');
+            document.getElementById('chartLine').style.stroke = d[d.length - 1] >= d[0] ? 'var(--primary)' : 'var(--danger)';
+        }
+
+        function confirmInvest() {
+            if (!currentInvestAsset) return;
+            const q = parseInt(tempInvestInput);
+            if (!q || q <= 0) {
+                showToast('Введите количество', 'error');
+                return;
+            }
+            const total = game.marketPrices[currentInvestAsset] * q;
+            if (game.money >= total) {
+                game.money -= total;
+                game.assets[currentInvestAsset] += q;
+                tempInvestInput = '';
+                closeModal('investModal');
+                renderAssets();
+                updateHeader();
+                showToast('✅ Куплено ' + q + ' шт.', 'success');
+            } else {
+                showToast('❌ Недостаточно средств', 'error');
+            }
+        }
+
+        function sellAsset(id) {
+            if (game.assets[id] > 0) {
+                game.money += game.marketPrices[id];
+                game.assets[id]--;
+                renderAssets();
+                updateHeader();
+                showToast('💰 Продано за ' + formatNumber(Math.floor(game.marketPrices[id])) + ' ₽', 'success');
+            }
+        }
+
+        function buyHardware(type, id) {
+            const list = type === 'mining' ? CONFIG.miningHardware : CONFIG.aiHardware;
+            const item = list.find(i => i.id === id);
+            const price = game.hardwarePrices[id];
+            if (game.money >= price) {
+                game.money -= price;
+                if (type === 'mining') game.mining[id]++; else game.ai[id]++;
+                game.hardwarePrices[id] = Math.floor(price * CONFIG.priceInflation);
+                renderShop(type);
+                updateHeader();
+                showToast('✅ Куплено: ' + item.name, 'success');
+            } else {
+                showToast('❌ Недостаточно средств', 'error');
+            }
+        }
+
+        // ИСПРАВЛЕННАЯ ПРОДАЖА ОБОРУДОВАНИЯ - отвязывает модели
+        function sellHardware(type, id) {
+            const list = type === 'mining' ? game.mining : game.ai;
+            if (list[id] > 0) {
+                // Отвязываем все модели, которые были назначены на это оборудование
+                let detachedCount = 0;
+                game.aiModels.forEach(model => {
+                    if (model.assignedTo === id && model.status === 'ready') {
+                        model.assignedTo = null;
+                        detachedCount++;
+                    }
+                });
+                if (detachedCount > 0) {
+                    showToast(`⚠️ Отвязано ${detachedCount} моделей от проданного оборудования`, 'warning');
+                    renderAIModels();
+                }
+
+                const price = Math.floor(game.hardwarePrices[id] * 0.7);
+                game.money += price;
+                list[id]--;
+                renderShop(type);
+                updateHeader();
+                showToast(`💰 Продано за ${price} ₽`, 'success');
+            }
+        }
+
+        function buyOS(osId) {
+            const os = CONFIG.osData.find(o => o.id === osId);
+            if (game.osLevel === osId) {
+                showToast('✅ Уже установлено', 'error');
+                return;
+            }
+            if (game.money < os.cost) {
+                showToast('❌ Недостаточно средств', 'error');
+                return;
+            }
+            game.money -= os.cost;
+            game.osLevel = osId;
+            renderOS();
+            updateHeader();
+            showToast('✅ Установлено: ' + os.name, 'success');
+        }
+
+        function openDepositModal() {
+            applyDepositInterest();
+            tempDepositInput = '';
+            updateDepositModal();
+            document.getElementById('depositModal').classList.add('active');
+        }
+
+        function updateDepositModal() {
+            document.getElementById('depositFromBalance').textContent = formatNumber(Math.floor(game.money)) + ' ₽';
+            document.getElementById('depositAmountInput').value = tempDepositInput;
+        }
+
+        function confirmDeposit() {
+            const amt = parseInt(tempDepositInput);
+            if (!amt || amt <= 0) {
+                showToast('Введите сумму', 'error');
+                return;
+            }
+            if (game.money >= amt) {
+                game.money -= amt;
+                game.deposit += amt;
+                game.lastDepositUpdate = Date.now();
+                tempDepositInput = '';
+                closeModal('depositModal');
+                renderDeposit();
+                updateHeader();
+                showToast('✅ Депозит пополнен', 'success');
+            } else {
+                showToast('❌ Недостаточно средств', 'error');
+            }
+        }
+
+        function withdrawDeposit() {
+            if (game.deposit > 0) {
+                applyDepositInterest();
+                game.money += game.deposit;
+                game.deposit = 0;
+                game.lastDepositUpdate = Date.now();
+                renderDeposit();
+                updateHeader();
+                showToast('✅ Снято с депозита', 'success');
+            }
+        }
+
+        function openCreditModal() {
+            if (game.credit >= CONFIG.creditLimit) {
+                showToast('❌ Лимит исчерпан', 'error');
+                return;
+            }
+            tempCreditInput = '';
+            updateCreditModal();
+            document.getElementById('creditModal').classList.add('active');
+        }
+
+        function updateCreditModal() {
+            document.getElementById('creditModalAvailable').textContent = formatNumber(CONFIG.creditLimit - game.credit);
+            document.getElementById('creditAmountInput').value = tempCreditInput;
+        }
+
+        function confirmCredit() {
+            const amt = parseInt(tempCreditInput);
+            if (!amt || amt <= 0) {
+                showToast('Введите сумму', 'error');
+                return;
+            }
+            const avail = CONFIG.creditLimit - game.credit;
+            if (amt > avail) {
+                showToast('❌ Доступно только ' + formatNumber(avail) + ' ₽', 'error');
+                return;
+            }
+            game.money += amt;
+            game.credit += amt;
+            tempCreditInput = '';
+            closeModal('creditModal');
+            updateHeader();
+            renderCredit();
+            showToast('✅ Кредит получен', 'success');
+        }
+
+        function repayCredit() {
+            if (game.credit > 0 && game.money >= game.credit) {
+                game.money -= game.credit;
+                game.credit = 0;
+                updateHeader();
+                renderCredit();
+                showToast('✅ Кредит погашен', 'success');
+            } else if (game.money < game.credit) {
+                showToast('❌ Недостаточно средств', 'error');
+            }
+        }
+
+        function numInput(v) {
+            if (v === 'del') tempInvestInput = tempInvestInput.slice(0, -1);
+            else if (v !== '0' || tempInvestInput !== '0') tempInvestInput += v;
+            document.getElementById('investInput').value = tempInvestInput;
+        }
+
+        function depositNumInput(v) {
+            if (v === 'del') tempDepositInput = tempDepositInput.slice(0, -1);
+            else if (v !== '0' || tempDepositInput !== '0') tempDepositInput += v;
+            document.getElementById('depositAmountInput').value = tempDepositInput;
+        }
+
+        function creditNumInput(v) {
+            if (v === 'del') tempCreditInput = tempCreditInput.slice(0, -1);
+            else if (v !== '0' || tempCreditInput !== '0') tempCreditInput += v;
+            document.getElementById('creditAmountInput').value = tempCreditInput;
+        }
+
+        function renderAll() {
+            renderAssets();
+            renderShop('mining');
+            renderShop('ai');
+            renderOS();
+            renderDeposit();
+            renderCredit();
+            renderAIModels();
+            updateHeader(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+
+        function updateHeader(gross, expense, net, elec, water, maint, disc, minInc, aiInc, modInc) {
+            document.getElementById('balance').textContent = formatNumber(Math.floor(game.money)) + ' ₽';
+            document.getElementById('income').textContent = '+'+formatNumber(gross.toFixed(0)) + ' ₽';
+            document.getElementById('expense').textContent = '-'+formatNumber(expense.toFixed(0)) + ' ₽';
+            document.getElementById('netIncome').textContent = (net >= 0 ? '+' : '') + formatNumber(net.toFixed(0)) + ' ₽';
+            document.getElementById('depositDisplay').textContent = formatNumber(Math.floor(game.deposit)) + ' ₽';
+            document.getElementById('clickCount').textContent = formatNumber(game.clickCount);
+            document.getElementById('clickEarnings').textContent = formatNumber(game.clickEarnings) + ' ₽';
+            document.getElementById('levelDisplay').textContent = game.level;
+            document.getElementById('electricCost').textContent = formatNumber(elec.toFixed(2)) + ' ₽/сек';
+            document.getElementById('waterCost').textContent = formatNumber(water.toFixed(2)) + ' ₽/сек';
+            document.getElementById('maintenanceCost').textContent = formatNumber(maint.toFixed(2)) + ' ₽/сек';
+            document.getElementById('osDiscount').textContent = '-' + Math.round(disc * 100) + '%';
+            document.getElementById('totalExpense').textContent = formatNumber(expense.toFixed(2)) + ' ₽/сек';
+            const eff = gross > 0 ? ((gross - expense) / gross * 100) : 100;
+            document.getElementById('efficiencyPercent').textContent = eff.toFixed(1) + '%';
+            document.getElementById('efficiencyBar').style.width = Math.max(0, Math.min(100, eff)) + '%';
+            document.getElementById('miningCount').textContent = formatNumber(Object.values(game.mining).reduce((a, b) => a + b, 0));
+            document.getElementById('miningIncome').textContent = formatNumber(minInc.toFixed(0));
+            document.getElementById('aiCount').textContent = formatNumber(Object.values(game.ai).reduce((a, b) => a + b, 0));
+            document.getElementById('aiIncome').textContent = formatNumber(aiInc.toFixed(0));
+            document.getElementById('assetsCount').textContent = formatNumber(Object.values(game.assets).reduce((a, b) => a + b, 0));
+            const av = CONFIG.assets.reduce((s, a) => s + game.assets[a.id] * game.marketPrices[a.id], 0);
+            document.getElementById('assetsValue').textContent = formatNumber(Math.floor(av)) + ' ₽';
+            document.getElementById('creditDisplay').textContent = formatNumber(Math.floor(game.credit)) + ' ₽';
+            const threshold = Math.floor(CONFIG.levelBase * Math.pow(CONFIG.levelMultiplier, game.level - 1));
+            const prevThreshold = game.level > 1 ? Math.floor(CONFIG.levelBase * Math.pow(CONFIG.levelMultiplier, game.level - 2)) : 0;
+            const progress = ((game.totalEarned - prevThreshold) / (threshold - prevThreshold)) * 100;
+            document.getElementById('levelProgress').textContent = formatNumber(Math.floor(game.totalEarned)) + ' / ' + formatNumber(threshold) + ' ₽';
+            document.getElementById('levelBar').style.width = Math.min(100, progress) + '%';
+        }
+
+        function renderAssets() {
+            const c = document.getElementById('assetsList');
+            c.innerHTML = '';
+            CONFIG.assets.forEach(a => {
+                const p = Math.floor(game.marketPrices[a.id]);
+                const ch = parseFloat(game.marketChanges[a.id]) || 0;
+                const ow = game.assets[a.id] || 0;
+                const cls = ch >= 0 ? 'positive' : 'negative';
+                const sign = ch >= 0 ? '+' : '';
+                const icon = ch >= 0 ? '#icon-trending-up' : '#icon-trending-down';
+                const d = document.createElement('div');
+                d.className = 'asset-item';
+                d.innerHTML = `<div class="asset-header"><div class="asset-name"><svg class="icon"><use href="#${a.icon}"/></svg>${a.name} <span style="color:var(--text-secondary);font-size:0.9rem">${a.symbol}</span></div><div class="asset-change ${cls}"><svg class="icon icon-sm"><use href="${icon}"/></svg>${sign}${ch}%</div></div><div class="asset-price">${formatNumber(p)} ₽</div><div style="margin-bottom:12px">В портфеле: <strong>${formatNumber(ow)}</strong></div><div class="asset-actions"><button class="btn btn-secondary btn-small" onclick="sellAsset('${a.id}')">Продать</button><button class="btn btn-small" onclick="openInvestModal('${a.id}')">Купить</button></div>`;
+                c.appendChild(d);
+            });
+        }
+
+        function renderShop(type) {
+            const list = type === 'mining' ? CONFIG.miningHardware : CONFIG.aiHardware;
+            const c = document.getElementById(type + 'List');
+            c.innerHTML = '';
+            list.forEach(it => {
+                const ow = game[type][it.id] || 0;
+                const pr = game.hardwarePrices[it.id];
+                const badge = it.badge ? `<span class="hw-badge flagship">${it.badge}</span>` : `<span class="hw-badge ${it.category}">${getCategoryName(it.category)}</span>`;
+                const d = document.createElement('div');
+                d.className = 'hw-item';
+                d.innerHTML = `<div class="hw-header"><div class="hw-name">${it.name}</div>${badge}</div><div class="hw-stats"><div class="hw-stat"><span class="hw-stat-label">Доход</span><span class="hw-stat-value">+${formatNumber(it.income)} ₽/сек</span></div><div class="hw-stat"><span class="hw-stat-label">Электричество</span><span class="hw-stat-value">${it.power} Вт</span></div><div class="hw-stat"><span class="hw-stat-label">Вода</span><span class="hw-stat-value">${it.water} л</span></div></div><div class="hw-owned">У вас: <strong>${formatNumber(ow)}</strong> шт.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" ${game.money < pr ? 'disabled' : ''} onclick="buyHardware('${type}','${it.id}')">Купить за ${formatNumber(pr)} ₽</button>${ow > 0 ? `<button class="btn btn-secondary" onclick="sellHardware('${type}','${it.id}')">Продать</button>` : ''}</div>`;
+                c.appendChild(d);
+            });
+        }
+
+        function renderOS() {
+            const c = document.getElementById('osList');
+            c.innerHTML = '';
+            CONFIG.osData.forEach(os => {
+                const sel = game.osLevel === os.id;
+                const d = document.createElement('div');
+                d.className = 'os-item' + (sel ? ' selected' : '');
+                d.onclick = () => buyOS(os.id);
+                d.innerHTML = `<div><div class="os-name">${os.name}${sel ? ' ✓' : ''}</div><div class="os-desc">${os.desc}</div></div><div class="os-price ${os.cost === 0 ? 'free' : ''}">${os.cost === 0 ? 'Бесплатно' : formatNumber(os.cost) + ' ₽'}</div>`;
+                c.appendChild(d);
+            });
+        }
+
+        function renderDeposit() {
+            document.getElementById('depositBalance').textContent = formatNumber(Math.floor(game.deposit)) + ' ₽';
+        }
+
+        function renderCredit() {
+            const avail = CONFIG.creditLimit - game.credit;
+            document.getElementById('creditUsed').textContent = formatNumber(Math.floor(game.credit)) + ' ₽';
+            document.getElementById('creditAvailable').textContent = formatNumber(Math.floor(avail)) + ' ₽';
+            document.getElementById('repayCreditBtn').style.display = game.credit > 0 ? 'block' : 'none';
+        }
+
+        function renderAIModels() {
+            const c = document.getElementById('aiModelsList');
+            c.innerHTML = '';
+            if (game.aiModels.length === 0) {
+                c.innerHTML = `<div class="card"><div style="text-align:center;padding:40px"><svg class="icon" style="width:64px;height:64px;color:var(--text-secondary)"><use href="#icon-models"/></svg><div style="margin-top:16px;font-weight:600">Нет разработанных моделей</div><div style="font-size:0.85rem;color:var(--text-secondary)">Создайте свою первую ИИ модель для пассивного дохода</div></div></div>`;
+                return;
+            }
+            game.aiModels.forEach(m => {
+                const statusClass = m.status === 'ready' ? 'ready' : (m.status === 'failed' ? 'failed' : 'development');
+                const statusText = m.status === 'ready' ? 'Готова' : (m.status === 'failed' ? 'Провал' : 'Разработка...');
+                let progress = 0;
+                if (m.status === 'development') {
+                    const elapsed = (Date.now() - m.startTime) / 1000;
+                    progress = Math.min(100, (elapsed / m.developmentTime) * 100);
+                } else if (m.status === 'ready') progress = 100;
+                
+                let assignHtml = '';
+                if (m.status === 'ready') {
+                    const options = [...CONFIG.aiHardware, ...CONFIG.miningHardware]
+                        .filter(hw => (game.ai[hw.id] || game.mining[hw.id] || 0) > 0 && hw.tier >= m.requiredTier)
+                        .map(hw => `<option value="${hw.id}" ${m.assignedTo === hw.id ? 'selected' : ''}>${hw.name} (Tier ${hw.tier})</option>`).join('');
+                    assignHtml = `<div style="margin-top:12px">
+                        <select id="assign-${m.id}" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:10px;margin-bottom:8px">${options}</select>
+                        <button class="btn btn-small" onclick="assignModelToHardware(${m.id}, document.getElementById('assign-${m.id}').value)">${m.assignedTo ? 'Сменить' : 'Назначить'} дата-центр</button>
+                    </div>`;
+                }
+                
+                const d = document.createElement('div');
+                d.className = 'ai-model-card';
+                d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="ai-model-name" style="font-weight:700">${m.name}</div><div class="ai-model-status ${statusClass}">${statusText}</div></div>
+                <div class="ai-model-stats"><div class="ai-model-stat"><span class="hw-stat-label">Доход</span><div style="font-weight:700">+${m.income} ₽/сек</div></div><div class="ai-model-stat"><span class="hw-stat-label">Содержание</span><div style="font-weight:700">-${m.maintenance} ₽/сек</div></div><div class="ai-model-stat"><span class="hw-stat-label">Требуется Tier</span><div style="font-weight:700">${m.requiredTier}+</div></div></div>
+                ${assignHtml}
+                ${m.status === 'development' ? `<div class="progress-container"><div class="progress-bar"><div class="progress-fill orange" style="width:${progress}%"></div></div><div style="text-align:center;font-size:0.85rem;margin-top:4px">${Math.round(progress)}%</div></div>` : ''}
+                ${m.status === 'ready' ? `<button class="btn btn-danger btn-small" onclick="sellAIModel(${m.id})" style="margin-top:12px">Продать за ${formatNumber(Math.floor(m.cost * 0.5))} ₽</button>` : ''}
+                ${m.status === 'ready' && !m.assignedTo ? `<div style="margin-top:8px;color:var(--danger);font-size:0.8rem">⚠️ Модель не назначена на оборудование и не приносит доход</div>` : ''}`;
+                c.appendChild(d);
+            });
+        }
+
+        function switchTab(id, e) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            e.target.closest('.nav-item').classList.add('active');
+            if (id === 'credit') renderCredit();
+            if (id === 'aimodels') renderAIModels();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            currentInvestAsset = null;
+            tempInvestInput = '';
+            tempDepositInput = '';
+            tempCreditInput = '';
+        }
+
+        function formatNumber(n) {
+            return Number(n).toLocaleString('ru-RU');
+        }
+
+        function getCategoryName(c) {
+            return { budget: 'Бюджет', medium: 'Средний', premium: 'Премиум', flagship: 'Флагман' }[c] || c;
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            const ic = type === 'success' ? '#icon-check' : (type === 'error' ? '#icon-x' : '#icon-alert');
+            t.className = 'toast ' + type;
+            t.innerHTML = '<svg class="icon"><use href="' + ic + '"/></svg> <span>' + msg + '</span>';
+            c.appendChild(t);
+            setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => {
+                t.classList.remove('show');
+                setTimeout(() => t.remove(), 300);
+            }, 3000);
+        }
+
+        function saveGame() {
+            try {
+                const saveData = {
+                    money: game.money, totalEarned: game.totalEarned, clickCount: game.clickCount,
+                    clickEarnings: game.clickEarnings, level: game.level, osLevel: game.osLevel,
+                    deposit: game.deposit, credit: game.credit, assets: game.assets,
+                    mining: game.mining, ai: game.ai, aiModels: game.aiModels,
+                    hardwarePrices: game.hardwarePrices, lastDepositUpdate: game.lastDepositUpdate
+                };
+                localStorage.setItem('saidCoinBankSave', JSON.stringify(saveData));
+            } catch(e) { console.error(e); }
+        }
+
+        function loadGame() {
+            try {
+                const s = localStorage.getItem('saidCoinBankSave');
+                if (s) {
+                    const p = JSON.parse(s);
+                    game.money = p.money || 5000;
+                    game.totalEarned = p.totalEarned || 5000;
+                    game.clickCount = p.clickCount || 0;
+                    game.clickEarnings = p.clickEarnings || 0;
+                    game.level = p.level || 1;
+                    game.osLevel = p.osLevel || 'free';
+                    game.deposit = p.deposit || 0;
+                    game.credit = p.credit || 0;
+                    if (p.assets) Object.assign(game.assets, p.assets);
+                    if (p.mining) Object.assign(game.mining, p.mining);
+                    if (p.ai) Object.assign(game.ai, p.ai);
+                    if (p.aiModels) game.aiModels = p.aiModels;
+                    if (p.hardwarePrices) Object.assign(game.hardwarePrices, p.hardwarePrices);
+                    game.lastDepositUpdate = p.lastDepositUpdate || Date.now();
+                    game.lastEnergyUpdate = Date.now();
+                    game.lastMarketTime = Date.now();
+                    game.clickEnergy = CONFIG.clickEnergy;
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
